@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExpenseBot</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-soft: #11151c;
+      --bg-card: #161b22;
+      --bg-input: #1c2128;
+      --border: #30363d;
+      --border-soft: #21262d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --text-dim: #6e7681;
+      --accent: #58a6ff;
+      --accent-green: #3fb950;
+      --accent-purple: #bc8cff;
+      --accent-orange: #f0883e;
+      --accent-red: #f85149;
+      --accent-yellow: #d29922;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      background: var(--bg);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header h1 { font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .header h1 span { color: var(--accent-green); }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      display: inline-block;
+    }
+    .status-dot.offline { background: var(--accent-red); }
+
+    .model-tiny {
+      color: var(--text-dim);
+      font-size: 0.72rem;
+      font-family: 'Cascadia Code', monospace;
+    }
+
+    .month-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', monospace;
+    }
+    .month-pill strong { color: var(--accent-green); margin-left: 4px; }
+
+    .header-buttons { display: flex; gap: 6px; }
+
+    .icon-btn {
+      background: none;
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn:hover { background: var(--bg-card); color: var(--text); border-color: var(--border); }
+    .icon-btn.danger:hover { color: var(--accent-red); border-color: rgba(248,81,73,0.3); }
+
+    /* ===== CHAT AREA ===== */
+    .chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+
+    /* Welcome screen — minimal chatbot style */
+    .welcome {
+      margin: auto;
+      max-width: 640px;
+      width: 100%;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .welcome-avatar {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 18px;
+      background: linear-gradient(135deg, rgba(63,185,80,0.18), rgba(88,166,255,0.18));
+      border: 1px solid rgba(63,185,80,0.25);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+    }
+
+    .welcome h2 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+    .welcome h2 span {
+      background: linear-gradient(135deg, var(--accent-green), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .welcome p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      max-width: 440px;
+      margin: 0 auto 28px;
+    }
+
+    /* Suggestion chips */
+    .suggestions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .suggest-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+      font-size: 0.86rem;
+      color: var(--text);
+      line-height: 1.4;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .suggest-chip:hover {
+      border-color: rgba(63,185,80,0.35);
+      background: var(--bg-input);
+      transform: translateY(-1px);
+    }
+    .suggest-chip-icon { flex-shrink: 0; font-size: 1rem; opacity: 0.8; }
+    .suggest-chip-text { color: var(--text-muted); font-size: 0.84rem; }
+    .suggest-chip-title { color: var(--text); font-weight: 500; margin-bottom: 2px; font-size: 0.86rem; }
+
+    /* ===== MESSAGES ===== */
+    .message {
+      display: flex;
+      gap: 12px;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .message.user { flex-direction: row-reverse; }
+
+    .message-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+    .message.user .message-avatar { background: rgba(88,166,255,0.15); }
+    .message.assistant .message-avatar {
+      background: linear-gradient(135deg, rgba(63,185,80,0.2), rgba(88,166,255,0.15));
+      border: 1px solid rgba(63,185,80,0.2);
+    }
+
+    .message-body { flex: 1; min-width: 0; max-width: calc(100% - 50px); }
+
+    .message-bubble {
+      padding: 12px 16px;
+      border-radius: 14px;
+      line-height: 1.55;
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .message.user .message-bubble {
+      background: rgba(88,166,255,0.1);
+      border: 1px solid rgba(88,166,255,0.2);
+      border-top-right-radius: 4px;
+      display: inline-block;
+      max-width: 100%;
+    }
+    .message.user .message-body { display: flex; justify-content: flex-end; }
+    .message.assistant .message-bubble {
+      background: transparent;
+      border: none;
+      padding: 6px 0;
+    }
+
+    /* Tool calls — slim chatbot style */
+    .tool-calls { margin-bottom: 8px; }
+
+    .tool-call {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 5px;
+      transition: all 0.15s;
+      font-size: 0.82rem;
+    }
+    .tool-call:hover { border-color: var(--border); }
+    .tool-call.errored {
+      background: rgba(248,81,73,0.04);
+      border-color: rgba(248,81,73,0.2);
+    }
+
+    .tool-call-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .tool-call-icon { font-size: 0.95rem; flex-shrink: 0; }
+    .tool-call-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      overflow: hidden;
+    }
+    .tool-call-label {
+      color: var(--text);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .tool-call-summary {
+      color: var(--text-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.8rem;
+    }
+    .tool-call.errored .tool-call-label { color: var(--accent-red); }
+    .tool-call-duration {
+      color: var(--text-dim);
+      font-size: 0.68rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      flex-shrink: 0;
+    }
+    .tool-call-chevron {
+      color: var(--text-dim);
+      font-size: 0.6rem;
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+    .tool-call.expanded .tool-call-chevron { transform: rotate(90deg); }
+
+    .tool-call-details {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-soft);
+      display: none;
+    }
+    .tool-call.expanded .tool-call-details { display: block; }
+
+    .tool-call-detail-label {
+      font-size: 0.66rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .tool-call-detail-value {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    /* Loading */
+    .loading-message {
+      display: flex;
+      gap: 12px;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .loading-dots {
+      display: flex;
+      gap: 5px;
+      padding: 14px 16px;
+      align-items: center;
+    }
+    .loading-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: dotPulse 1.4s infinite ease-in-out;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dotPulse {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .loading-timer {
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      margin-left: 4px;
+      font-family: 'Cascadia Code', monospace;
+    }
+
+    /* Error */
+    .error-message {
+      max-width: 760px;
+      margin: 0 auto;
+      width: 100%;
+      background: rgba(248,81,73,0.08);
+      border: 1px solid rgba(248,81,73,0.2);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .error-message .error-icon { font-size: 1rem; flex-shrink: 0; }
+    .error-message .error-text { color: var(--accent-red); font-size: 0.86rem; line-height: 1.5; }
+    .error-message .error-retry {
+      background: none;
+      border: 1px solid rgba(248,81,73,0.3);
+      color: var(--accent-red);
+      padding: 4px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      margin-top: 6px;
+    }
+
+    /* ===== INPUT AREA ===== */
+    .input-area {
+      background: var(--bg);
+      border-top: 1px solid var(--border-soft);
+      padding: 14px 20px 16px;
+      flex-shrink: 0;
+    }
+
+    .input-wrapper {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px 6px 6px 14px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      transition: border-color 0.15s;
+    }
+    .input-wrapper:focus-within { border-color: var(--accent-green); }
+
+    .input-field {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 10px 0;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-family: inherit;
+      resize: none;
+      min-height: 24px;
+      max-height: 120px;
+      outline: none;
+      line-height: 1.4;
+    }
+    .input-field::placeholder { color: var(--text-dim); }
+    .input-field:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .send-btn {
+      background: var(--accent-green);
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .send-btn:hover { transform: translateY(-1px); }
+    .send-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .input-hint {
+      max-width: 760px;
+      margin: 8px auto 0;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      text-align: center;
+    }
+
+    /* ===== DASHBOARD SLIDE-IN PANEL ===== */
+    .dash-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 17, 23, 0.5);
+      backdrop-filter: blur(2px);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .dash-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .dash-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 380px;
+      max-width: 90vw;
+      background: var(--bg-soft);
+      border-left: 1px solid var(--border);
+      z-index: 51;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.25s ease-out;
+      box-shadow: -10px 0 30px rgba(0,0,0,0.3);
+    }
+    .dash-panel.open { transform: translateX(0); }
+
+    .dash-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .dash-header h3 { font-size: 0.95rem; font-weight: 600; }
+    .dash-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.2rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .dash-close:hover { background: var(--bg-card); color: var(--text); }
+
+    .dash-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+    }
+
+    .dash-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .dash-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .dash-stat-value {
+      color: var(--accent-green);
+      font-size: 1.1rem;
+      font-weight: 600;
+      font-family: 'Cascadia Code', monospace;
+      margin-bottom: 2px;
+    }
+    .dash-stat-label {
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .dash-section { margin-bottom: 20px; }
+    .dash-section-title {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .dash-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+      align-items: center;
+    }
+    .dash-row .r-date {
+      color: var(--text-dim);
+      font-size: 0.72rem;
+      font-family: 'Cascadia Code', monospace;
+    }
+    .dash-row .r-cat { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dash-row .r-amount { color: var(--accent-green); font-weight: 600; font-family: 'Cascadia Code', monospace; }
+
+    .dash-budget {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 5px;
+    }
+    .dash-budget-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 6px;
+      align-items: baseline;
+    }
+    .dash-budget .b-cat { color: var(--text); font-weight: 500; text-transform: capitalize; }
+    .dash-budget .b-amounts { color: var(--text-muted); font-size: 0.74rem; font-family: 'Cascadia Code', monospace; }
+    .dash-budget .b-pct { color: var(--text-muted); font-size: 0.78rem; font-family: 'Cascadia Code', monospace; }
+    .dash-budget.warning .b-pct { color: var(--accent-yellow); }
+    .dash-budget.over .b-pct { color: var(--accent-red); font-weight: 600; }
+
+    .dash-bar {
+      height: 5px;
+      background: var(--bg);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .dash-bar-fill {
+      height: 100%;
+      background: var(--accent-green);
+      transition: width 0.4s;
+      border-radius: 3px;
+    }
+    .dash-budget.warning .dash-bar-fill { background: var(--accent-yellow); }
+    .dash-budget.over .dash-bar-fill { background: var(--accent-red); }
+
+    .empty-text {
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      font-style: italic;
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-soft);
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    /* ===== CONNECTION ERROR OVERLAY ===== */
+    .connection-error {
+      position: fixed;
+      inset: 0;
+      background: rgba(13,17,23,0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .connection-error-card {
+      background: var(--bg-card);
+      border: 1px solid var(--accent-red);
+      border-radius: 16px;
+      padding: 36px;
+      text-align: center;
+      max-width: 420px;
+    }
+
+    .connection-error-card .icon { font-size: 2.2rem; margin-bottom: 14px; }
+    .connection-error-card h2 { margin-bottom: 10px; font-size: 1.2rem; }
+    .connection-error-card p { color: var(--text-muted); margin-bottom: 8px; font-size: 0.88rem; line-height: 1.6; }
+    .connection-error-card code {
+      display: inline-block;
+      background: var(--bg);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: var(--accent-orange);
+      margin: 4px 0;
+      font-family: 'Cascadia Code', monospace;
+    }
+    .connection-error-card .retry-btn {
+      background: var(--accent-green);
+      color: #000;
+      border: none;
+      padding: 9px 26px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 18px;
+    }
+    .connection-error-card .retry-btn:hover { opacity: 0.85; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border); }
+
+    @media (max-width: 600px) {
+      .header { padding: 10px 14px; }
+      .month-pill, .model-tiny { display: none; }
+      .chat-container { padding: 16px 14px 8px; }
+      .input-area { padding: 12px 14px 14px; }
+      .welcome h2 { font-size: 1.3rem; }
+      .suggestions { grid-template-columns: 1fr; }
+      .dash-panel { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Connection Error Overlay -->
+  <div class="connection-error" id="connectionError" style="display:none;">
+    <div class="connection-error-card">
+      <div class="icon">&#x26A0;&#xFE0F;</div>
+      <h2 id="errorTitle">Cannot Connect</h2>
+      <p id="errorDesc">Make sure provider is configured.</p>
+      <code id="errorCode">check .env</code>
+      <br>
+      <button class="retry-btn" onclick="checkStatus()">Retry Connection</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <h1>&#x1F4B0; Expense<span>Bot</span></h1>
+      <span class="status-dot" id="statusDot"></span>
+      <span class="model-tiny" id="modelName">loading...</span>
+      <div class="month-pill" id="monthPill" style="display:none;">
+        This month<strong id="monthTotal">0</strong>
+      </div>
+    </div>
+    <div class="header-buttons">
+      <button class="icon-btn" onclick="openDashboard()">&#x1F4CA; Dashboard</button>
+      <button class="icon-btn danger" onclick="clearChat()">&#x2715; Clear</button>
+    </div>
+  </header>
+
+  <!-- Chat Area -->
+  <div class="chat-container" id="chatContainer">
+    <div class="welcome" id="welcomeScreen">
+      <div class="welcome-avatar">&#x1F4B0;</div>
+      <h2>How can I help with your <span>expenses</span>?</h2>
+      <p>I can log spending, set budgets, and answer questions about where your money goes. Just say it naturally.</p>
+
+      <div class="suggestions">
+        <div class="suggest-chip" onclick="useExample(this, 'I spent 500 on groceries today')">
+          <span class="suggest-chip-icon">&#x1F6D2;</span>
+          <div>
+            <div class="suggest-chip-title">Log an expense</div>
+            <div class="suggest-chip-text">"I spent 500 on groceries today"</div>
+          </div>
+        </div>
+        <div class="suggest-chip" onclick="useExample(this, 'How much did I spend this month?')">
+          <span class="suggest-chip-icon">&#x1F4CA;</span>
+          <div>
+            <div class="suggest-chip-title">Check spending</div>
+            <div class="suggest-chip-text">"How much did I spend this month?"</div>
+          </div>
+        </div>
+        <div class="suggest-chip" onclick="useExample(this, 'Set monthly food budget to 10000')">
+          <span class="suggest-chip-icon">&#x1F3AF;</span>
+          <div>
+            <div class="suggest-chip-title">Set a budget</div>
+            <div class="suggest-chip-text">"Set monthly food budget to 10000"</div>
+          </div>
+        </div>
+        <div class="suggest-chip" onclick="useExample(this, 'Am I over any budget?')">
+          <span class="suggest-chip-icon">&#x1F6A8;</span>
+          <div>
+            <div class="suggest-chip-title">Check budgets</div>
+            <div class="suggest-chip-text">"Am I over any budget?"</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input Area -->
+  <div class="input-area">
+    <div class="input-wrapper">
+      <textarea
+        class="input-field"
+        id="messageInput"
+        placeholder="Message ExpenseBot..."
+        rows="1"
+        onkeydown="handleKeydown(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">&#x27A4;</button>
+    </div>
+    <div class="input-hint">Enter to send &bull; Shift+Enter for new line</div>
+  </div>
+
+  <!-- Dashboard slide-in panel -->
+  <div class="dash-overlay" id="dashOverlay" onclick="closeDashboard()"></div>
+  <aside class="dash-panel" id="dashPanel">
+    <div class="dash-header">
+      <h3>&#x1F4CA; Dashboard</h3>
+      <button class="dash-close" onclick="closeDashboard()" title="Close">&#x2715;</button>
+    </div>
+    <div class="dash-body">
+      <div class="dash-stats">
+        <div class="dash-stat">
+          <div class="dash-stat-value" id="statTotal">—</div>
+          <div class="dash-stat-label">Spent This Month</div>
+        </div>
+        <div class="dash-stat">
+          <div class="dash-stat-value" id="statCount">—</div>
+          <div class="dash-stat-label">Transactions</div>
+        </div>
+      </div>
+
+      <div class="dash-section">
+        <div class="dash-section-title">Top Categories</div>
+        <div id="topCatsList"><div class="empty-text">No expenses yet</div></div>
+      </div>
+
+      <div class="dash-section">
+        <div class="dash-section-title">Recent Expenses</div>
+        <div id="recentList"><div class="empty-text">No expenses yet — try "I spent 500 on lunch"</div></div>
+      </div>
+
+      <div class="dash-section">
+        <div class="dash-section-title">Budgets</div>
+        <div id="budgetList"><div class="empty-text">No budgets set</div></div>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    // ===== STATE =====
+    let conversationId = null;
+    let isLoading = false;
+    let lastUserMessage = "";
+    let dashboardCurrency = "PKR";
+
+    const chatContainer = document.getElementById("chatContainer");
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const connectionError = document.getElementById("connectionError");
+    const dashPanel = document.getElementById("dashPanel");
+    const dashOverlay = document.getElementById("dashOverlay");
+
+    // ===== STATUS =====
+    async function checkStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        const dot = document.getElementById("statusDot");
+        const modelEl = document.getElementById("modelName");
+
+        if (!data.connected) {
+          dot.className = "status-dot offline";
+          modelEl.textContent = "Groq error";
+          document.getElementById("errorTitle").textContent = "Groq Not Connected";
+          document.getElementById("errorDesc").textContent = data.error || "Add your API key:";
+          document.getElementById("errorCode").textContent = "GROQ_API_KEY=gsk_... in .env";
+          connectionError.style.display = "flex";
+          return;
+        }
+        if (!data.hasModel) {
+          dot.className = "status-dot offline";
+          modelEl.textContent = "Model not found";
+          document.getElementById("errorTitle").textContent = `Model "${data.model}" Not Available`;
+          document.getElementById("errorDesc").textContent = "Check GROQ_MODEL in .env:";
+          document.getElementById("errorCode").textContent = "GROQ_MODEL=llama-3.3-70b-versatile";
+          connectionError.style.display = "flex";
+          return;
+        }
+        dot.className = "status-dot";
+        modelEl.textContent = data.model;
+        connectionError.style.display = "none";
+      } catch {
+        document.getElementById("statusDot").className = "status-dot offline";
+        document.getElementById("modelName").textContent = "Server offline";
+        document.getElementById("errorTitle").textContent = "Server Not Running";
+        document.getElementById("errorDesc").textContent = "Start the server:";
+        document.getElementById("errorCode").textContent = "npm run dev";
+        connectionError.style.display = "flex";
+      }
+    }
+
+    // ===== DASHBOARD =====
+    function fmt(amt, ccy) {
+      const c = ccy || dashboardCurrency;
+      const n = Number(amt || 0);
+      return `${c} ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+    }
+
+    async function refreshDashboard() {
+      try {
+        const res = await fetch("/api/dashboard");
+        if (!res.ok) return;
+        const data = await res.json();
+
+        const currencies = Object.keys(data.summary?.by_currency || {});
+        if (currencies.length > 0) dashboardCurrency = currencies[0];
+
+        const total = data.summary?.total || 0;
+        const count = data.summary?.count || 0;
+
+        document.getElementById("statTotal").textContent = fmt(total);
+        document.getElementById("statCount").textContent = String(count);
+
+        // Header pill
+        const pill = document.getElementById("monthPill");
+        document.getElementById("monthTotal").textContent = " " + fmt(total);
+        pill.style.display = count > 0 ? "inline-block" : "none";
+
+        // Top categories
+        const topEl = document.getElementById("topCatsList");
+        const cats = (data.summary?.by_category || []).slice(0, 5);
+        if (cats.length === 0) {
+          topEl.innerHTML = '<div class="empty-text">No expenses yet</div>';
+        } else {
+          topEl.innerHTML = cats.map(c => `
+            <div class="dash-row">
+              <span class="r-date" style="text-transform:capitalize;">&#x2022;</span>
+              <span class="r-cat" style="text-transform:capitalize;">${escapeHtml(c.category)}</span>
+              <span class="r-amount">${fmt(c.amount)}</span>
+            </div>
+          `).join("");
+        }
+
+        // Recent
+        const recentEl = document.getElementById("recentList");
+        if (!data.recent || data.recent.length === 0) {
+          recentEl.innerHTML = '<div class="empty-text">No expenses yet — try "I spent 500 on lunch"</div>';
+        } else {
+          recentEl.innerHTML = data.recent.map(e => `
+            <div class="dash-row">
+              <span class="r-date">${e.date.slice(5)}</span>
+              <span class="r-cat">${escapeHtml(e.category)}${e.description ? " — " + escapeHtml(e.description) : ""}</span>
+              <span class="r-amount">${fmt(e.amount, e.currency)}</span>
+            </div>
+          `).join("");
+        }
+
+        // Budgets
+        const budgetEl = document.getElementById("budgetList");
+        if (!data.budgets || data.budgets.length === 0) {
+          budgetEl.innerHTML = '<div class="empty-text">No budgets set</div>';
+        } else {
+          budgetEl.innerHTML = data.budgets.map(b => {
+            const pct = Math.min(b.percent_used, 100);
+            const cls = b.over_budget ? "over" : (b.percent_used >= 80 ? "warning" : "");
+            return `
+              <div class="dash-budget ${cls}">
+                <div class="dash-budget-top">
+                  <span class="b-cat">${escapeHtml(b.category)}</span>
+                  <span class="b-pct">${b.percent_used}%${b.over_budget ? " over" : ""}</span>
+                </div>
+                <div class="b-amounts" style="margin-bottom:6px;">${fmt(b.spent, b.currency)} / ${fmt(b.budget, b.currency)}</div>
+                <div class="dash-bar"><div class="dash-bar-fill" style="width:${pct}%"></div></div>
+              </div>
+            `;
+          }).join("");
+        }
+      } catch (err) {
+        console.error("Dashboard refresh failed:", err);
+      }
+    }
+
+    function openDashboard() {
+      refreshDashboard();
+      dashPanel.classList.add("open");
+      dashOverlay.classList.add("open");
+    }
+    function closeDashboard() {
+      dashPanel.classList.remove("open");
+      dashOverlay.classList.remove("open");
+    }
+
+    // Esc closes panel
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && dashPanel.classList.contains("open")) closeDashboard();
+    });
+
+    // ===== SEND MESSAGE =====
+    async function sendMessage() {
+      const text = messageInput.value.trim();
+      if (!text || isLoading) return;
+
+      lastUserMessage = text;
+      isLoading = true;
+      sendBtn.disabled = true;
+      messageInput.disabled = true;
+      messageInput.value = "";
+      autoResize(messageInput);
+
+      if (welcomeScreen) welcomeScreen.style.display = "none";
+
+      addMessage("user", text);
+      const loadingEl = showLoading();
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, conversationId }),
+        });
+
+        clearInterval(loadingEl.dataset.timer);
+        loadingEl.remove();
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || "Something went wrong");
+        }
+
+        const data = await res.json();
+        conversationId = data.conversationId;
+
+        if (data.toolCalls && data.toolCalls.length > 0) addToolCalls(data.toolCalls);
+        addMessage("assistant", data.response);
+        refreshDashboard();
+      } catch (err) {
+        clearInterval(loadingEl.dataset.timer);
+        loadingEl.remove();
+        showError(err.message);
+      } finally {
+        isLoading = false;
+        sendBtn.disabled = false;
+        messageInput.disabled = false;
+        messageInput.focus();
+        scrollToBottom();
+      }
+    }
+
+    function useExample(_el, prompt) {
+      messageInput.value = prompt;
+      autoResize(messageInput);
+      messageInput.focus();
+      sendMessage();
+    }
+
+    function addMessage(role, content) {
+      const div = document.createElement("div");
+      div.className = `message ${role}`;
+      const avatar = role === "user" ? "&#x1F464;" : "&#x1F4B0;";
+      div.innerHTML = `
+        <div class="message-avatar">${avatar}</div>
+        <div class="message-body">
+          <div class="message-bubble">${escapeHtml(content)}</div>
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+    }
+
+    // ===== TOOL CALL SUMMARIES =====
+    function getToolSummary(tc) {
+      const { tool, input, output, error } = tc;
+      if (error) {
+        return {
+          icon: "&#x26A0;&#xFE0F;",
+          label: toolLabels[tool] || tool,
+          summary: output.error || "Tool failed",
+        };
+      }
+      switch (tool) {
+        case "add_expense": {
+          const e = output.expense || {};
+          return {
+            icon: "&#x2795;",
+            label: "Added",
+            summary: `${e.currency || ""} ${e.amount || ""} — ${e.category || ""}${e.description ? " (" + e.description + ")" : ""}`,
+          };
+        }
+        case "list_expenses":
+          return {
+            icon: "&#x1F4DC;",
+            label: "Listed",
+            summary: `${output.returned || 0} of ${output.count || 0} expenses`,
+          };
+        case "update_expense":
+          return {
+            icon: "&#x270F;&#xFE0F;",
+            label: "Updated",
+            summary: output.expense ? `${output.expense.category} → ${output.expense.currency} ${output.expense.amount}` : "updated",
+          };
+        case "delete_expense":
+          return {
+            icon: "&#x1F5D1;&#xFE0F;",
+            label: "Deleted",
+            summary: output.deleted ? `${output.deleted.category} (${output.deleted.currency} ${output.deleted.amount})` : "deleted",
+          };
+        case "get_summary": {
+          const period = output.period || input.period || "this_month";
+          const total = output.total ?? 0;
+          const ccy = Object.keys(output.by_currency || {})[0] || "";
+          return {
+            icon: "&#x1F4CA;",
+            label: "Summary",
+            summary: `${period.replace("_", " ")}: ${ccy} ${total} (${output.count || 0} items)`,
+          };
+        }
+        case "set_budget":
+          return {
+            icon: "&#x1F3AF;",
+            label: "Budget set",
+            summary: output.budget ? `${output.budget.category}: ${output.budget.currency} ${output.budget.monthly_limit}/mo` : "set",
+          };
+        case "get_budgets":
+          return {
+            icon: "&#x1F4CB;",
+            label: "Budgets",
+            summary: `${output.count || 0} budget${output.count === 1 ? "" : "s"}`,
+          };
+        case "check_budget": {
+          if (output.category) {
+            return {
+              icon: output.over_budget ? "&#x1F6A8;" : "&#x2705;",
+              label: "Budget check",
+              summary: `${output.category}: ${output.percent_used}% used${output.over_budget ? " (OVER)" : ""}`,
+            };
+          }
+          return {
+            icon: (output.overruns || []).length > 0 ? "&#x1F6A8;" : "&#x2705;",
+            label: "Budget check",
+            summary: `${output.count || 0} checked${(output.overruns || []).length > 0 ? `, ${output.overruns.length} over` : ""}`,
+          };
+        }
+        case "delete_budget":
+          return {
+            icon: "&#x1F5D1;&#xFE0F;",
+            label: "Budget removed",
+            summary: output.message || "deleted",
+          };
+        case "export_csv":
+          return {
+            icon: "&#x1F4E4;",
+            label: "Exported",
+            summary: `${output.filename} (${output.count} rows)`,
+          };
+        case "get_current_datetime":
+          return {
+            icon: "&#x1F4C5;",
+            label: "Date/time",
+            summary: output.date || output.iso_date || "",
+          };
+        default:
+          return { icon: "&#x1F527;", label: tool, summary: "completed" };
+      }
+    }
+
+    const toolLabels = {
+      add_expense: "Add expense",
+      list_expenses: "List expenses",
+      update_expense: "Update expense",
+      delete_expense: "Delete expense",
+      get_summary: "Summary",
+      set_budget: "Set budget",
+      get_budgets: "Budgets",
+      check_budget: "Budget check",
+      delete_budget: "Delete budget",
+      export_csv: "Export CSV",
+      get_current_datetime: "Date/time",
+    };
+
+    function addToolCalls(toolCalls) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "message assistant";
+      let html = '<div class="tool-calls">';
+      for (const tc of toolCalls) {
+        const summary = getToolSummary(tc);
+        const inputStr = JSON.stringify(tc.input, null, 2);
+        const outputStr = JSON.stringify(tc.output, null, 2);
+        html += `
+          <div class="tool-call ${tc.error ? "errored" : ""}" onclick="this.classList.toggle('expanded')">
+            <div class="tool-call-header">
+              <span class="tool-call-icon">${summary.icon}</span>
+              <div class="tool-call-text">
+                <span class="tool-call-label">${summary.label}</span>
+                <span class="tool-call-summary">${escapeHtml(summary.summary)}</span>
+              </div>
+              <span class="tool-call-duration">${tc.duration}ms</span>
+              <span class="tool-call-chevron">&#x25B6;</span>
+            </div>
+            <div class="tool-call-details">
+              <div class="tool-call-detail-label">Function</div>
+              <div class="tool-call-detail-value">${tc.tool}()</div>
+              <div class="tool-call-detail-label">Input</div>
+              <div class="tool-call-detail-value">${escapeHtml(inputStr)}</div>
+              <div class="tool-call-detail-label">Output</div>
+              <div class="tool-call-detail-value">${escapeHtml(outputStr)}</div>
+            </div>
+          </div>
+        `;
+      }
+      html += "</div>";
+      wrapper.innerHTML = `
+        <div class="message-avatar">&#x1F4B0;</div>
+        <div class="message-body">${html}</div>
+      `;
+      chatContainer.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    function showLoading() {
+      const div = document.createElement("div");
+      div.className = "loading-message";
+      div.innerHTML = `
+        <div class="message-avatar" style="background:linear-gradient(135deg,rgba(63,185,80,0.2),rgba(88,166,255,0.15));border:1px solid rgba(63,185,80,0.2);">&#x1F4B0;</div>
+        <div>
+          <div class="loading-dots">
+            <span></span><span></span><span></span>
+            <span class="loading-timer" id="loadingTimer">0s</span>
+          </div>
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+
+      const startTime = Date.now();
+      const timerEl = div.querySelector("#loadingTimer");
+      div.dataset.timer = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        timerEl.textContent = `${elapsed}s`;
+      }, 500);
+      return div;
+    }
+
+    function showError(message) {
+      const div = document.createElement("div");
+      div.className = "error-message";
+      div.innerHTML = `
+        <span class="error-icon">&#x26A0;&#xFE0F;</span>
+        <div>
+          <div class="error-text">${escapeHtml(message)}</div>
+          <button class="error-retry" onclick="retryLastMessage(this)">Retry</button>
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+    }
+
+    function retryLastMessage(btn) {
+      btn.closest(".error-message").remove();
+      const messages = chatContainer.querySelectorAll(".message.user");
+      if (messages.length > 0) messages[messages.length - 1].remove();
+      messageInput.value = lastUserMessage;
+      sendMessage();
+    }
+
+    function clearChat() {
+      if (conversationId) fetch(`/api/conversation/${conversationId}`, { method: "DELETE" });
+      conversationId = null;
+      location.reload();
+    }
+
+    // ===== HELPERS =====
+    function handleKeydown(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function autoResize(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 120) + "px";
+    }
+
+    function scrollToBottom() {
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str ?? "";
+      return div.innerHTML;
+    }
+
+    // ===== INIT =====
+    checkStatus();
+    refreshDashboard();
+    messageInput.focus();
+  </script>
+</body>
+</html>

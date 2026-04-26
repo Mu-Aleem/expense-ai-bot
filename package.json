@@ -1,0 +1,18 @@
+{
+  "name": "expensebot",
+  "version": "1.0.0",
+  "description": "AI agent for expense tracking - Project 2",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1"
+  }
+}
